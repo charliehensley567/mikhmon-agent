@@ -72,6 +72,8 @@ $site_phone = $agent['phone'] ?? '';
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <!-- Mikhmon UI (Dynamic Theme) -->
     <link rel="stylesheet" href="../css/mikhmon-ui.<?= $theme; ?>.min.css">
+    <!-- Mobile fixes / responsive overrides -->
+    <link rel="stylesheet" href="../css/mobile-fixes.css">
     <!-- favicon -->
     <link rel="icon" href="../img/favicon.png" />
     

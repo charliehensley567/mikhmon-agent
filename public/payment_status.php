@@ -57,6 +57,7 @@ $status_info = $status_labels[$transaction['status']] ?? ['label' => 'Unknown', 
     <link rel="stylesheet" type="text/css" href="../css/font-awesome/css/font-awesome.min.css" />
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="../css/mikhmon-ui.<?= $theme; ?>.min.css">
+    <link rel="stylesheet" href="../css/mobile-fixes.css">
     <link rel="icon" href="../img/favicon.png" />
     
     <style>
@@ -545,7 +546,9 @@ $status_info = $status_labels[$transaction['status']] ?? ['label' => 'Unknown', 
     function copyToClipboard(text, label) {
         if (navigator.clipboard) {
             navigator.clipboard.writeText(text).then(function() {
-                alert(label + ' berhasil disalin!');
+                if (typeof showInlineToast === 'function') showInlineToast(label + ' berhasil disalin!', 'success');
+                else if (typeof showToast === 'function') showToast(label + ' berhasil disalin!', 'success');
+                else console.warn(label + ' berhasil disalin!');
             });
         } else {
             // Fallback for older browsers
@@ -555,7 +558,9 @@ $status_info = $status_labels[$transaction['status']] ?? ['label' => 'Unknown', 
             textarea.select();
             document.execCommand('copy');
             document.body.removeChild(textarea);
-            alert(label + ' berhasil disalin!');
+            if (typeof showInlineToast === 'function') showInlineToast(label + ' berhasil disalin!', 'success');
+            else if (typeof showToast === 'function') showToast(label + ' berhasil disalin!', 'success');
+            else console.warn(label + ' berhasil disalin!');
         }
     }
     
@@ -580,10 +585,14 @@ Scan QR Code atau masukkan username & password untuk login
         // Copy to clipboard
         navigator.clipboard.writeText(voucherText).then(() => {
             // Show success message
-            alert('Voucher berhasil disalin ke clipboard!');
+            if (typeof showInlineToast === 'function') showInlineToast('Voucher berhasil disalin ke clipboard!', 'success');
+            else if (typeof showToast === 'function') showToast('Voucher berhasil disalin ke clipboard!', 'success');
+            else console.warn('Voucher berhasil disalin ke clipboard!');
         }).catch(err => {
             console.error('Failed to copy: ', err);
-            alert('Gagal menyalin ke clipboard. Silakan coba lagi.');
+            if (typeof showInlineToast === 'function') showInlineToast('Gagal menyalin ke clipboard. Silakan coba lagi.', 'error');
+            else if (typeof showToast === 'function') showToast('Gagal menyalin ke clipboard. Silakan coba lagi.', 'error');
+            else console.warn('Gagal menyalin ke clipboard. Silakan coba lagi.');
         });
     }
     

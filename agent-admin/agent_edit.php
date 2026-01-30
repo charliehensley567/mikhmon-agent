@@ -17,7 +17,7 @@ $agentData = $agent->getAgentById($agentId);
 $session = $_GET['session'] ?? (isset($session) ? $session : '');
 
 if (!$agentData) {
-    echo "<script>alert('Agent tidak ditemukan'); window.location='./?hotspot=agent-list&session=$session';</script>";
+    echo "<script>if (typeof showInlineToast === 'function') { showInlineToast('Agent tidak ditemukan','error'); setTimeout(function(){ window.location='./?hotspot=agent-list&session=$session'; },900); } else if (typeof showToast === 'function') { showToast('Agent tidak ditemukan','error'); setTimeout(function(){ window.location='./?hotspot=agent-list&session=$session'; },900); } else { console.warn('Agent tidak ditemukan'); window.location='./?hotspot=agent-list&session=$session'; }</script>";
     exit;
 }
 

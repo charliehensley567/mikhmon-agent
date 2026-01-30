@@ -1,0 +1,16 @@
+{
+  "name": "mikhmon-wa-gateway",
+  "version": "0.1.0",
+  "description": "WhatsApp Web gateway for Mikhmon agent (QR login)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "qrcode": "^1.5.1",
+    "whatsapp-web.js": "^1.20.0",
+    "cors": "^2.8.5",
+    "body-parser": "^1.20.2"
+  }
+}

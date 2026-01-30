@@ -365,17 +365,24 @@ function generateVoucher(id) {
             try {
                 const result = JSON.parse(response);
                 if (result.success) {
-                    alert('Voucher generated successfully!');
-                    location.reload();
+                    if (typeof showInlineToast === 'function') { showInlineToast('Voucher berhasil dibuat!', 'success'); setTimeout(() => location.reload(), 900); }
+                    else if (typeof showToast === 'function') { showToast('Voucher berhasil dibuat!', 'success'); setTimeout(() => location.reload(), 900); }
+                    else { console.info('Voucher generated successfully!'); location.reload(); }
                 } else {
-                    alert('Error: ' + result.message);
+                    if (typeof showInlineToast === 'function') showInlineToast('Error: ' + result.message, 'error');
+                    else if (typeof showToast === 'function') showToast('Error: ' + result.message, 'error');
+                    else console.warn('Error: ' + result.message);
                 }
             } catch(e) {
-                alert('Error parsing response: ' + e.message);
+                if (typeof showInlineToast === 'function') showInlineToast('Error parsing response: ' + e.message, 'error');
+                else if (typeof showToast === 'function') showToast('Error parsing response: ' + e.message, 'error');
+                else console.warn('Error parsing response: ' + e.message);
             }
         },
         error: function(xhr, status, error) {
-            alert('Request failed: ' + error);
+            if (typeof showInlineToast === 'function') showInlineToast('Request failed: ' + error, 'error');
+            else if (typeof showToast === 'function') showToast('Request failed: ' + error, 'error');
+            else console.warn('Request failed: ' + error);
         }
     });
 }

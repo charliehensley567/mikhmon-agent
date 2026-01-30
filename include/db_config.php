@@ -7,10 +7,11 @@
 // Database credentials untuk HOSTING
 // PENTING: Ganti dengan kredensial database hosting Anda
 // Format biasanya: namauser_namadb
-define('DB_HOST', 'localhost'); // atau IP hosting
-define('DB_USER', 'root'); // <-- GANTI dengan username database hosting
-define('DB_PASS', ''); // <-- GANTI dengan password database hosting
-define('DB_NAME', 'mikhmon_billing'); // <-- GANTI dengan nama database di hosting
+// When running with docker-compose the DB service name is 'db'
+define('DB_HOST', 'db');
+define('DB_USER', 'mikhmon');
+define('DB_PASS', 'mikhmon_pass');
+define('DB_NAME', 'mikhmon_billing');
 define('DB_CHARSET', 'utf8mb4');
 
 // Create database connection

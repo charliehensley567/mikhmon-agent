@@ -40,39 +40,11 @@ try {
     // Keep default
 }
 
-// Get MikroTik profiles
-$sessions = array_keys($data);
-$mikrotik_session = null;
-foreach ($sessions as $s) {
-    if ($s != 'mikhmon') {
-        $mikrotik_session = $s;
-        break;
-    }
-}
-
+// NOTE: For agent-facing UI we DO NOT fetch profiles directly from MikroTik.
+// Profiles must be synced by an admin. Agents will only see profiles
+// already configured in `agent_profile_pricing` (their own pricing entries).
+// This prevents agents from viewing all hotspot profiles or triggering a sync.
 $profiles = [];
-if ($mikrotik_session) {
-    try {
-        $iphost = explode('!', $data[$mikrotik_session][1])[1];
-        $userhost = explode('@|@', $data[$mikrotik_session][2])[1];
-        $passwdhost = explode('#|#', $data[$mikrotik_session][3])[1];
-        
-        $API = new RouterosAPI();
-        $API->debug = false;
-        
-        if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
-            $profilesData = $API->comm("/ip/hotspot/user/profile/print");
-            foreach ($profilesData as $profile) {
-                if (isset($profile['name'])) {
-                    $profiles[] = $profile['name'];
-                }
-            }
-            $API->disconnect();
-        }
-    } catch (Exception $e) {
-        // Handle connection error
-    }
-}
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -238,9 +210,15 @@ try {
     <div class="card">
         <div class="card-header">
             <h3><i class="fa fa-tags"></i> Harga Jual Voucher
+                <?php if (!empty($profiles)): ?>
                 <button class="btn btn-primary btn-sm float-right" onclick="showAddModal()">
                     <i class="fa fa-plus"></i> Tambah Harga
                 </button>
+                <?php else: ?>
+                <button class="btn btn-secondary btn-sm float-right" disabled title="Hanya admin yang dapat menyinkronkan profil MikroTik">
+                    <i class="fa fa-lock"></i> Tambah Harga (Admin saja)
+                </button>
+                <?php endif; ?>
             </h3>
         </div>
         <div class="card-body">
@@ -331,12 +309,17 @@ try {
                 <div class="modal-body">
                     <div class="form-group">
                         <label>Profile MikroTik <span class="text-danger">*</span></label>
+                        <?php if (!empty($profiles)): ?>
                         <select name="profile_name" id="profile_name" class="form-control" required>
                             <option value="">-- Pilih Profile --</option>
                             <?php foreach ($profiles as $prof): ?>
                             <option value="<?= htmlspecialchars($prof); ?>"><?= htmlspecialchars($prof); ?></option>
                             <?php endforeach; ?>
                         </select>
+                        <?php else: ?>
+                        <input type="text" name="profile_name" id="profile_name" class="form-control" placeholder="Hubungi admin untuk menyinkronkan profil" readonly>
+                        <small class="form-text text-muted">Profil hotspot tidak tersedia. Hanya admin yang dapat menyinkronkan profil MikroTik.</small>
+                        <?php endif; ?>
                     </div>
                     
                     <div class="form-group">
@@ -437,9 +420,15 @@ try {
                 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                    <?php if (!empty($profiles)): ?>
                     <button type="submit" class="btn btn-primary">
                         <i class="fa fa-save"></i> Simpan
                     </button>
+                    <?php else: ?>
+                    <button type="button" class="btn btn-secondary" disabled>
+                        <i class="fa fa-lock"></i> Hanya admin
+                    </button>
+                    <?php endif; ?>
                 </div>
             </form>
         </div>
@@ -448,11 +437,18 @@ try {
 
 <script>
 const pricings = <?= json_encode($pricings); ?>;
+const hasProfiles = <?= json_encode(!empty($profiles)); ?>;
 
 function showAddModal() {
     $('#modalTitle').text('Tambah Harga Voucher');
     $('#profile_id').val('0');
-    $('#profile_name').val('').prop('disabled', false);
+    if (hasProfiles) {
+        $('#profile_name').val('').prop('disabled', false);
+        $('#profile_name_locked').val('');
+    } else {
+        // keep readonly and instruct to contact admin
+        $('#profile_name').val('').prop('disabled', true);
+    }
     $('#profile_name_locked').val('');
     $('#display_name').val('');
     $('#description').val('');
@@ -620,7 +616,9 @@ function copyToClipboard(text, button) {
                 button.className = button.className.replace('btn-success', 'btn-info');
             }, 2000);
         }).catch(function() {
-            alert('Failed to copy to clipboard');
+            if (typeof showInlineToast === 'function') showInlineToast('Failed to copy to clipboard', 'error');
+            else if (typeof showToast === 'function') showToast('Failed to copy to clipboard', 'error');
+            else console.warn('Failed to copy to clipboard');
         });
     } else {
         // Fallback
@@ -640,7 +638,9 @@ function copyToClipboard(text, button) {
                 button.className = button.className.replace('btn-success', 'btn-info');
             }, 2000);
         } catch (err) {
-            alert('Failed to copy to clipboard');
+            if (typeof showInlineToast === 'function') showInlineToast('Failed to copy to clipboard', 'error');
+            else if (typeof showToast === 'function') showToast('Failed to copy to clipboard', 'error');
+            else console.warn('Failed to copy to clipboard');
         }
         
         document.body.removeChild(textArea);

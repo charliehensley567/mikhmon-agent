@@ -659,8 +659,9 @@ class BillingService
             // Update customer isolation status
             $this->updateCustomerIsolation($customerId, 0);
 
-            // Restore customer profile (Mikrotik and PPPoE if applicable)
-            $this->restoreCustomerProfile($customerId);
+            // Restore customer profile (Mikrotik and PPPoE if applicable) with invoice context
+            $invoice = $this->getInvoiceById($invoiceId);
+            $this->restoreCustomerProfile($customerId, $invoice);
 
             // Log the event
             $this->logEvent($customerId, $invoiceId, 'invoice_paid_by_agent', [
@@ -863,7 +864,7 @@ class BillingService
         ]);
     }
 
-    public function restoreCustomerProfile(int $customerId): bool
+    public function restoreCustomerProfile(int $customerId, ?array $invoice = null): bool
     {
         $customer = $this->getCustomerById($customerId);
         if (!$customer) {
@@ -877,10 +878,28 @@ class BillingService
         $stmt = $this->db->prepare("UPDATE billing_customers SET next_isolation_date = NULL WHERE id = :id");
         $stmt->execute([':id' => $customerId]);
 
+        // Restore customer's profile_id ke profile dari invoice (sesuai dengan paket subscription)
+        if ($invoice && !empty($invoice['profile_snapshot'])) {
+            $profileSnapshot = json_decode($invoice['profile_snapshot'], true);
+            if (is_array($profileSnapshot) && isset($profileSnapshot['id'])) {
+                $originalProfileId = (int)$profileSnapshot['id'];
+                // Update customer's profile_id ke original profile dari invoice
+                $updateStmt = $this->db->prepare("UPDATE billing_customers SET profile_id = :profile_id WHERE id = :id");
+                $updateStmt->execute([
+                    ':id' => $customerId,
+                    ':profile_id' => $originalProfileId,
+                ]);
+                
+                // Refresh customer data dengan profile yang sudah diupdate
+                $customer = $this->getCustomerById($customerId);
+            }
+        }
+
         $this->applyNormalProfile($customer);
 
         $this->logEvent($customerId, null, 'customer_isolation_restored', [
             'reason' => 'invoice_paid_by_agent',
+            'profile_id' => $customer['profile_id'] ?? null,
         ]);
 
         return true;

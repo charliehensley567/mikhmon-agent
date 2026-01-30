@@ -155,10 +155,14 @@ if (!isset($_SESSION["mikhmon"])) {
     var url = "./voucher/print.php?id="+comm+"&"+a+"="+b+"&session=<?= $session; ?>";
     if (comm === "" ){
       <?php if ($currency == in_array($currency, $cekindo['indo'])) { ?>
-      alert('Silakan pilih salah satu Comment terlebih dulu!');
+      if (typeof showInlineToast === 'function') showInlineToast('Silakan pilih salah satu Comment terlebih dulu!', 'error');
+      else if (typeof showToast === 'function') showToast('Silakan pilih salah satu Comment terlebih dulu!', 'error');
+      else console.warn('Silakan pilih salah satu Comment terlebih dulu!');
       <?php
     } else { ?>
-      alert('Please choose one of the Comments first!');
+      if (typeof showInlineToast === 'function') showInlineToast('Please choose one of the Comments first!', 'error');
+      else if (typeof showToast === 'function') showToast('Please choose one of the Comments first!', 'error');
+      else console.warn('Please choose one of the Comments first!');
       <?php
     } ?>
     }else{

@@ -460,7 +460,7 @@ if ($sessionName) {
     </div>
 </div>
 
-<script src="./js/billing_forms.js"></script>
+<script src="./js/billing_forms.js?v=3"></script>
 <script>
 // Fungsi untuk edit profile
 function editProfile(id) {

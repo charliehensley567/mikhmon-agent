@@ -181,6 +181,7 @@ $type_icons = [
     <link rel="stylesheet" type="text/css" href="../css/font-awesome/css/font-awesome.min.css" />
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="../css/mikhmon-ui.<?= $theme; ?>.min.css">
+    <link rel="stylesheet" href="../css/mobile-fixes.css">
     <link rel="icon" href="../img/favicon.png" />
     
     <style>

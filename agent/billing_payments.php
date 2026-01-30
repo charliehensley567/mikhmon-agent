@@ -919,7 +919,9 @@ include_once('include_nav.php');
         const html = buildPrintHtml(currentReceipt, options);
         const printWindow = window.open('', '_blank');
         if (!printWindow) {
-            alert('Popup diblokir oleh browser. Mohon izinkan popup untuk mencetak.');
+            if (typeof showInlineToast === 'function') showInlineToast('Popup diblokir oleh browser. Mohon izinkan popup untuk mencetak.', 'error');
+            else if (typeof showToast === 'function') showToast('Popup diblokir oleh browser. Mohon izinkan popup untuk mencetak.', 'error');
+            else console.warn('Popup diblokir oleh browser. Mohon izinkan popup untuk mencetak.');
             return;
         }
         printWindow.document.write(html);
@@ -965,7 +967,9 @@ include_once('include_nav.php');
                     }, 2000);
                 }).catch(err => {
                     console.error('Failed to copy: ', err);
-                    alert('Gagal menyalin ke clipboard. Silakan coba lagi.');
+                    if (typeof showInlineToast === 'function') showInlineToast('Gagal menyalin ke clipboard. Silakan coba lagi.', 'error');
+                    else if (typeof showToast === 'function') showToast('Gagal menyalin ke clipboard. Silakan coba lagi.', 'error');
+                    else console.warn('Gagal menyalin ke clipboard. Silakan coba lagi.');
                 });
             });
         }

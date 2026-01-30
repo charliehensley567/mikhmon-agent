@@ -95,6 +95,7 @@ if (file_exists(__DIR__ . '/../include/theme.php')) {
     <meta name="theme-color" content="<?= $themecolor; ?>" />
     <link rel="stylesheet" type="text/css" href="../css/font-awesome/css/font-awesome.min.css" />
     <link rel="stylesheet" href="../css/mikhmon-ui.<?= $theme; ?>.min.css">
+    <link rel="stylesheet" href="../css/mobile-fixes.css">
     <link rel="icon" href="../img/favicon.png" />
     <style>
         body { background-color: #ecf0f5; font-family: 'Source Sans Pro', Arial, sans-serif; }

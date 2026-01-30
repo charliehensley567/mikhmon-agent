@@ -106,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 if ($customerId > 0) {
-                    $billingService->restoreCustomerProfile($customerId);
+                    $billingService->restoreCustomerProfile($customerId, $invoice);
                 }
 
                 $quickSuccess = 'Invoice #' . $invoiceId . ' berhasil ditandai lunas.';
@@ -699,7 +699,7 @@ $session = $_GET['session'] ?? ($_SESSION['session'] ?? '');
     </div>
 </div>
 
-<script src="./js/billing_forms.js"></script>
+<script src="./js/billing_forms.js?v=3"></script>
 <script>
 const sessionParam = '<?= urlencode($session); ?>';
 
@@ -754,7 +754,9 @@ function updateSelectAllCheckbox() {
 // Open batch mark paid modal
 function openBatchMarkPaidModal() {
     if (selectedInvoices.length === 0) {
-        alert('Silakan pilih invoice terlebih dahulu.');
+        if (typeof showInlineToast === 'function') showInlineToast('Silakan pilih invoice terlebih dahulu.', 'error');
+        else if (typeof showToast === 'function') showToast('Silakan pilih invoice terlebih dahulu.', 'error');
+        else console.warn('Silakan pilih invoice terlebih dahulu.');
         return;
     }
     
@@ -807,10 +809,13 @@ document.getElementById('createInvoiceForm').addEventListener('submit', function
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Invoice berhasil dibuat.');
-                window.location.reload();
+                if (typeof showInlineToast === 'function') { showInlineToast('Invoice berhasil dibuat.', 'success'); setTimeout(() => window.location.reload(), 900); }
+                else if (typeof showToast === 'function') { showToast('Invoice berhasil dibuat.', 'success'); setTimeout(() => window.location.reload(), 900); }
+                else { console.info('Invoice berhasil dibuat.'); window.location.reload(); }
             } else {
-                alert(data.message || 'Gagal membuat invoice');
+                if (typeof showInlineToast === 'function') showInlineToast(data.message || 'Gagal membuat invoice', 'error');
+                else if (typeof showToast === 'function') showToast(data.message || 'Gagal membuat invoice', 'error');
+                else console.warn(data.message || 'Gagal membuat invoice');
             }
         });
 });
@@ -820,7 +825,9 @@ function openEditInvoiceModal(invoiceId) {
         .then(res => res.json())
         .then(data => {
             if (!data.success || !data.data) {
-                alert('Invoice tidak ditemukan');
+                if (typeof showInlineToast === 'function') showInlineToast('Invoice tidak ditemukan', 'error');
+                else if (typeof showToast === 'function') showToast('Invoice tidak ditemukan', 'error');
+                else console.warn('Invoice tidak ditemukan');
                 return;
             }
 
@@ -851,11 +858,9 @@ document.getElementById('editInvoiceForm').addEventListener('submit', function (
         try {
             JSON.parse(snapshotValue);
         } catch (e) {
-            alert('Snapshot harus berupa JSON valid');
-            return;
-        }
-    }
-
+            if (typeof showInlineToast === 'function') showInlineToast('Snapshot harus berupa JSON valid', 'error');
+            else if (typeof showToast === 'function') showToast('Snapshot harus berupa JSON valid', 'error');
+            else console.warn('Snapshot harus berupa JSON valid');
     const payload = {
         action: 'update',
         id: form.id.value,
@@ -877,10 +882,13 @@ document.getElementById('editInvoiceForm').addEventListener('submit', function (
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Invoice berhasil diupdate.');
-                window.location.reload();
+                if (typeof showInlineToast === 'function') { showInlineToast('Invoice berhasil diupdate.', 'success'); setTimeout(() => window.location.reload(), 900); }
+                else if (typeof showToast === 'function') { showToast('Invoice berhasil diupdate.', 'success'); setTimeout(() => window.location.reload(), 900); }
+                else { console.info('Invoice berhasil diupdate.'); window.location.reload(); }
             } else {
-                alert(data.message || 'Gagal memperbarui invoice');
+                if (typeof showInlineToast === 'function') showInlineToast(data.message || 'Gagal memperbarui invoice', 'error');
+                else if (typeof showToast === 'function') showToast(data.message || 'Gagal memperbarui invoice', 'error');
+                else console.warn(data.message || 'Gagal memperbarui invoice');
             }
         });
 });
@@ -896,7 +904,9 @@ document.getElementById('deleteInvoiceForm').addEventListener('submit', function
     event.preventDefault();
     const id = event.target.id.value;
     if (!id) {
-        alert('ID invoice wajib diisi');
+        if (typeof showInlineToast === 'function') showInlineToast('ID invoice wajib diisi', 'error');
+        else if (typeof showToast === 'function') showToast('ID invoice wajib diisi', 'error');
+        else console.warn('ID invoice wajib diisi');
         return;
     }
 
@@ -912,10 +922,13 @@ document.getElementById('deleteInvoiceForm').addEventListener('submit', function
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Invoice berhasil dihapus.');
-                window.location.reload();
+                if (typeof showInlineToast === 'function') { showInlineToast('Invoice berhasil dihapus.', 'success'); setTimeout(() => window.location.reload(), 900); }
+                else if (typeof showToast === 'function') { showToast('Invoice berhasil dihapus.', 'success'); setTimeout(() => window.location.reload(), 900); }
+                else { console.info('Invoice berhasil dihapus.'); window.location.reload(); }
             } else {
-                alert(data.message || 'Gagal menghapus invoice');
+                if (typeof showInlineToast === 'function') showInlineToast(data.message || 'Gagal menghapus invoice', 'error');
+                else if (typeof showToast === 'function') showToast(data.message || 'Gagal menghapus invoice', 'error');
+                else console.warn(data.message || 'Gagal menghapus invoice');
             }
         });
 });
@@ -926,7 +939,9 @@ function openQuickMarkPaidModal(invoiceId) {
             .then(res => res.json())
             .then(data => {
                 if (!data.success || !data.data) {
-                    alert('Invoice tidak ditemukan');
+                    if (typeof showInlineToast === 'function') showInlineToast('Invoice tidak ditemukan', 'error');
+                    else if (typeof showToast === 'function') showToast('Invoice tidak ditemukan', 'error');
+                    else console.warn('Invoice tidak ditemukan');
                     return;
                 }
 
@@ -958,7 +973,9 @@ document.getElementById('markPaidInvoiceForm').addEventListener('submit', functi
     event.preventDefault();
     const form = event.target;
     if (!form.id.value) {
-        alert('ID invoice wajib diisi');
+        if (typeof showInlineToast === 'function') showInlineToast('ID invoice wajib diisi', 'error');
+        else if (typeof showToast === 'function') showToast('ID invoice wajib diisi', 'error');
+        else console.warn('ID invoice wajib diisi');
         return;
     }
 
@@ -980,10 +997,13 @@ document.getElementById('markPaidInvoiceForm').addEventListener('submit', functi
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Invoice ditandai lunas.');
-                window.location.reload();
+                if (typeof showInlineToast === 'function') { showInlineToast('Invoice ditandai lunas.','success'); setTimeout(() => window.location.reload(), 900); }
+                else if (typeof showToast === 'function') { showToast('Invoice ditandai lunas.','success'); setTimeout(() => window.location.reload(), 900); }
+                else { console.info('Invoice ditandai lunas.'); window.location.reload(); }
             } else {
-                alert(data.message || 'Gagal menandai invoice');
+                if (typeof showInlineToast === 'function') showInlineToast(data.message || 'Gagal menandai invoice', 'error');
+                else if (typeof showToast === 'function') showToast(data.message || 'Gagal menandai invoice', 'error');
+                else console.warn(data.message || 'Gagal menandai invoice');
             }
         });
 });
@@ -992,7 +1012,9 @@ document.getElementById('markPaidInvoiceForm').addEventListener('submit', functi
 document.getElementById('batchMarkPaidInvoiceForm').addEventListener('submit', function (event) {
     event.preventDefault();
     if (selectedInvoices.length === 0) {
-        alert('Tidak ada invoice yang dipilih.');
+        if (typeof showInlineToast === 'function') showInlineToast('Tidak ada invoice yang dipilih.', 'error');
+        else if (typeof showToast === 'function') showToast('Tidak ada invoice yang dipilih.', 'error');
+        else console.warn('Tidak ada invoice yang dipilih.');
         return;
     }
 
@@ -1014,10 +1036,13 @@ document.getElementById('batchMarkPaidInvoiceForm').addEventListener('submit', f
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert(`${data.processed || selectedInvoices.length} invoice berhasil ditandai lunas.`);
-                window.location.reload();
+                if (typeof showInlineToast === 'function') { showInlineToast(`${data.processed || selectedInvoices.length} invoice berhasil ditandai lunas.`, 'success'); setTimeout(() => window.location.reload(), 900); }
+                else if (typeof showToast === 'function') { showToast(`${data.processed || selectedInvoices.length} invoice berhasil ditandai lunas.`, 'success'); setTimeout(() => window.location.reload(), 900); }
+                else { console.info(`${data.processed || selectedInvoices.length} invoice berhasil ditandai lunas.`); window.location.reload(); }
             } else {
-                alert(data.message || 'Gagal menandai invoice');
+                if (typeof showInlineToast === 'function') showInlineToast(data.message || 'Gagal menandai invoice', 'error');
+                else if (typeof showToast === 'function') showToast(data.message || 'Gagal menandai invoice', 'error');
+                else console.warn(data.message || 'Gagal menandai invoice');
             }
         });
 });

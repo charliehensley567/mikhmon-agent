@@ -6,10 +6,12 @@
 // No session_start() needed - already started in index.php
 // No auth check needed - already checked in index.php
 
-include_once('./include/db_config.php');
-include_once('./include/config.php');
-include_once('./lib/Agent.class.php');
-include_once('./lib/routeros_api.class.php');
+// Use project root relative includes so this file can be called directly
+$ROOT = realpath(__DIR__ . '/../');
+include_once($ROOT . '/include/db_config.php');
+include_once($ROOT . '/include/config.php');
+include_once($ROOT . '/lib/Agent.class.php');
+include_once($ROOT . '/lib/routeros_api.class.php');
 
 $agent = new Agent();
 $agents = $agent->getAllAgents('active');
@@ -58,8 +60,23 @@ if (isset($_POST['set_price']) || (isset($_POST['action']) && $_POST['action'] =
     $profileName = $_POST['profile_name'];
     $buyPrice = floatval($_POST['buy_price']);
     $sellPrice = floatval($_POST['sell_price']);
+    // Debug log incoming AJAX/post data and headers to help track empty-response issues
+    $dbg = [
+        'time' => date('c'),
+        'remote_addr' => $_SERVER['REMOTE_ADDR'] ?? 'cli',
+        'request_uri' => $_SERVER['REQUEST_URI'] ?? '',
+        'post_keys' => array_keys($_POST),
+        'post' => $_POST,
+        'headers' => [
+            'X-Requested-With' => $_SERVER['HTTP_X_REQUESTED_WITH'] ?? null,
+            'Content-Type' => $_SERVER['CONTENT_TYPE'] ?? null
+        ]
+    ];
+    @file_put_contents('/tmp/agent_prices_debug.log', json_encode($dbg) . PHP_EOL, FILE_APPEND | LOCK_EX);
     
     $result = $agent->setAgentPrice($agentId, $profileName, $buyPrice, $sellPrice);
+    // Log the result for debugging
+    @file_put_contents('/tmp/agent_prices_debug.log', "RESULT: " . json_encode($result) . PHP_EOL, FILE_APPEND | LOCK_EX);
     
     // Check if this is an AJAX request
     $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest';
@@ -160,7 +177,7 @@ $session = $_GET['session'] ?? (isset($session) ? $session : '');
             <h3 style="margin: 0;"><i class="fa fa-plus-circle"></i> Set Harga Baru</h3>
             <button type="button" onclick="hideAddPriceModal()" style="background: none; border: none; font-size: 24px; cursor: pointer;">&times;</button>
         </div>
-        <form data-api-form data-api-endpoint="./agent-prices.php" data-success-reload="true">
+        <form data-api-form data-api-endpoint="./agent-admin/agent_prices.php" data-success-reload="true">
             <input type="hidden" name="action" value="create">
             <div class="form-row">
                 <div class="form-group">
@@ -231,10 +248,16 @@ $session = $_GET['session'] ?? (isset($session) ? $session : '');
                 <td style="color: #10b981; font-weight: bold;">Rp <?= number_format($price['sell_price'] - $price['buy_price'], 0, ',', '.'); ?></td>
                 <td><?= date('d M Y', strtotime($price['updated_at'])); ?></td>
                 <td>
-                    <button onclick="editPrice(<?= $agt['id']; ?>, '<?= $price['profile_name']; ?>', <?= $price['buy_price']; ?>, <?= $price['sell_price']; ?>)" 
-                            class="btn btn-sm btn-warning" title="Edit">
-                        <i class="fa fa-edit"></i>
-                    </button>
+                        <button 
+                            class="btn btn-sm btn-warning edit-price-btn" 
+                            title="Edit"
+                            data-agent-id="<?= htmlspecialchars($agt['id'], ENT_QUOTES); ?>"
+                            data-profile-name="<?= htmlspecialchars($price['profile_name'], ENT_QUOTES); ?>"
+                            data-buy-price="<?= htmlspecialchars($price['buy_price'], ENT_QUOTES); ?>"
+                            data-sell-price="<?= htmlspecialchars($price['sell_price'], ENT_QUOTES); ?>"
+                        >
+                            <i class="fa fa-edit"></i>
+                        </button>
                     <a href="?hotspot=agent-prices&delete=<?= $price['id']; ?>&session=<?= $session; ?>" 
                        onclick="return confirm('Yakin ingin menghapus harga untuk profile <?= $price['profile_name']; ?>?')"
                        class="btn btn-sm btn-danger" title="Hapus">
@@ -251,64 +274,7 @@ $session = $_GET['session'] ?? (isset($session) ? $session : '');
 <?php endif; ?>
 <?php endforeach; ?>
 
-<script src="./js/billing_forms.js"></script>
-<script>
-function showAddPriceModal() {
-    // Show modal
-    var modal = document.getElementById('priceAddModal');
-    if (modal) {
-        modal.style.display = 'block';
-    }
-    
-    // Clear form
-    var agentSelect = document.querySelector('select[name="agent_id"]');
-    var profileSelect = document.querySelector('select[name="profile_name"]');
-    var buyPriceInput = document.querySelector('input[name="buy_price"]');
-    var sellPriceInput = document.querySelector('input[name="sell_price"]');
-    
-    if (agentSelect) agentSelect.value = '';
-    if (profileSelect) profileSelect.value = '';
-    if (buyPriceInput) buyPriceInput.value = '';
-    if (sellPriceInput) sellPriceInput.value = '';
-    
-    // Focus on agent
-    if (agentSelect) agentSelect.focus();
-    
-    // Change button text
-    var btn = document.querySelector('button[type="submit"]');
-    if (btn) {
-        btn.innerHTML = '<i class="fa fa-save"></i> Simpan Harga';
-        btn.classList.remove('btn-warning');
-        btn.classList.add('btn-primary');
-    }
-}
-
-function hideAddPriceModal() {
-    var modal = document.getElementById('priceAddModal');
-    if (modal) {
-        modal.style.display = 'none';
-    }
-}
-
-function editPrice(agentId, profileName, buyPrice, sellPrice) {
-    // Scroll to form
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    
-    // Fill form
-    document.querySelector('select[name="agent_id"]').value = agentId;
-    document.querySelector('select[name="profile_name"]').value = profileName;
-    document.querySelector('input[name="buy_price"]').value = buyPrice;
-    document.querySelector('input[name="sell_price"]').value = sellPrice;
-    
-    // Focus on buy price
-    document.querySelector('input[name="buy_price"]').focus();
-    
-    // Change button text
-    const btn = document.querySelector('button[name="set_price"]');
-    btn.innerHTML = '<i class="fa fa-save"></i> Update Harga';
-    btn.classList.remove('btn-primary');
-    btn.classList.add('btn-warning');
-}
-</script>
+<script src="./js/billing_forms.js?v=3"></script>
+<script src="./js/agent_prices_inline.js?v=1"></script>
 </body>
 </html>

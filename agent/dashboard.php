@@ -52,43 +52,12 @@ try {
     $totalSpent = 0;
 }
 
-// Get user profiles from MikroTik for voucher generation
-include_once('../lib/routeros_api.class.php');
-include_once('../include/config.php');
+// Get profiles available to this agent (admin-approved)
+// This prevents agents from seeing all MikroTik profiles; admin assigns profiles in
+// `agent_profile_pricing` table using the admin interface.
+$profiles = $agent->getAgentProfiles($agentId);
 
-// Get MikroTik session
-$sessions = array_keys($data);
-$session = null;
-foreach ($sessions as $s) {
-    if ($s != 'mikhmon') {
-        $session = $s;
-        break;
-    }
-}
-
-$profiles = [];
-if ($session) {
-    try {
-        $iphost = explode('!', $data[$session][1])[1];
-        $userhost = explode('@|@', $data[$session][2])[1];
-        $passwdhost = explode('#|#', $data[$session][3])[1];
-        
-        $API = new RouterosAPI();
-        $API->debug = false;
-        
-        if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
-            $profilesData = $API->comm("/ip/hotspot/user/profile/print");
-            foreach ($profilesData as $profile) {
-                if (isset($profile['name'])) {
-                    $profiles[] = $profile['name'];
-                }
-            }
-            $API->disconnect();
-        }
-    } catch (Exception $e) {
-        // Handle connection error
-    }
-}
+// If no profiles assigned, $profiles will be an empty array — agent should contact admin
 
 // Get ISP name from MikroTik config
 $ispName = "WiFi Hotspot"; // Default
@@ -352,23 +321,27 @@ include_once('include_nav.php');
     
     <div class="dashboard-grid">
         <!-- Generate Voucher Card -->
-        <div class="card">
+        <div class="card generate-voucher-card">
             <div class="card-header">
                 <h3><i class="fa fa-ticket"></i> Generate Voucher</h3>
             </div>
             <div class="card-body">
+                <?php $hasProfiles = !empty($profiles); ?>
                 <form id="generateForm">
                     <input type="hidden" name="agent_id" value="<?= $agentId; ?>">
                     <input type="hidden" name="agent_token" value="<?= $_SESSION['agent_token']; ?>">
                     
                     <div class="form-group">
                         <label>Profile</label>
-                        <select name="profile" class="form-control" required>
+                        <select name="profile" class="form-control" required <?= $hasProfiles ? '' : 'disabled'; ?>>
                             <option value="">-- Select Profile --</option>
                             <?php foreach ($profiles as $profile): ?>
                             <option value="<?= htmlspecialchars($profile); ?>"><?= htmlspecialchars($profile); ?></option>
                             <?php endforeach; ?>
                         </select>
+                        <?php if (!$hasProfiles): ?>
+                        <div class="mt-2 alert alert-warning">Tidak ada profile yang diijinkan untuk akun Anda. Hubungi admin untuk menyinkronkan / memberikan izin profile.</div>
+                        <?php endif; ?>
                     </div>
                     
                     <div class="form-group">
@@ -386,7 +359,7 @@ include_once('include_nav.php');
                         <input type="text" name="customer_name" class="form-control" placeholder="Customer name">
                     </div>
                     
-                    <button type="submit" class="btn btn-primary btn-block" id="generateBtn">
+                    <button type="submit" class="btn btn-primary btn-block" id="generateBtn" <?= $hasProfiles ? '' : 'disabled'; ?> >
                         <i class="fa fa-plus-circle"></i> Generate Voucher
                     </button>
                 </form>
@@ -520,12 +493,16 @@ include_once('include_nav.php');
                 // Reset form
                 form.reset();
             } else {
-                alert('Error: ' + data.message);
+                if (typeof showInlineToast === 'function') showInlineToast('Error: ' + data.message, 'error');
+                else if (typeof showToast === 'function') showToast('Error: ' + data.message, 'error');
+                else console.warn('Error: ' + data.message);
             }
         })
         .catch(error => {
             console.error('Error:', error);
-            alert('Terjadi kesalahan saat generate voucher');
+            if (typeof showInlineToast === 'function') showInlineToast('Terjadi kesalahan saat generate voucher', 'error');
+            else if (typeof showToast === 'function') showToast('Terjadi kesalahan saat generate voucher', 'error');
+            else console.warn('Terjadi kesalahan saat generate voucher');
         })
         .finally(() => {
             // Reset button
@@ -638,7 +615,9 @@ include_once('include_nav.php');
                 btn.style.background = '';
             }, 1000);
         }).catch(err => {
-            alert('Gagal copy: ' + err);
+            if (typeof showInlineToast === 'function') showInlineToast('Gagal copy: ' + err, 'error');
+            else if (typeof showToast === 'function') showToast('Gagal copy: ' + err, 'error');
+            else console.warn('Gagal copy: ' + err);
         });
     }
     
@@ -662,10 +641,14 @@ include_once('include_nav.php');
         // Copy to clipboard
         navigator.clipboard.writeText(textContent).then(() => {
             // Show success message
-            alert('Semua voucher berhasil disalin ke clipboard!');
+            if (typeof showInlineToast === 'function') showInlineToast('Semua voucher berhasil disalin ke clipboard!', 'success');
+            else if (typeof showToast === 'function') showToast('Semua voucher berhasil disalin ke clipboard!', 'success');
+            else console.info('Semua voucher berhasil disalin ke clipboard!');
         }).catch(err => {
             console.error('Failed to copy: ', err);
-            alert('Gagal menyalin ke clipboard. Silakan coba lagi.');
+            if (typeof showInlineToast === 'function') showInlineToast('Gagal menyalin ke clipboard. Silakan coba lagi.', 'error');
+            else if (typeof showToast === 'function') showToast('Gagal menyalin ke clipboard. Silakan coba lagi.', 'error');
+            else console.warn('Gagal menyalin ke clipboard. Silakan coba lagi.');
         });
     }
     

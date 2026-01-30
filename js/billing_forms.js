@@ -26,15 +26,38 @@ async function handleFormSubmit(form) {
             submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Menyimpan...';
         }
 
+        // Send as form-data so PHP $_POST is populated correctly
+        // and include X-Requested-With so server recognizes AJAX
+        const formData = new FormData(form);
+        // Ensure action and any computed payload entries are included
+        Object.keys(payload).forEach(k => {
+            if (typeof payload[k] === 'object') {
+                // arrays -> append multiple
+                payload[k].forEach(v => formData.append(k, v));
+            } else {
+                formData.set(k, payload[k]);
+            }
+        });
+
         const response = await fetch(endpoint, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'
+                'X-Requested-With': 'XMLHttpRequest'
             },
-            body: JSON.stringify(payload)
+            body: formData
         });
 
-        const data = await response.json();
+        // Safely parse JSON only when server returns JSON. If not JSON, capture text for a clearer error.
+        const contentType = response.headers.get('Content-Type') || '';
+        let data = null;
+        if (contentType.indexOf('application/json') !== -1) {
+            data = await response.json();
+        } else {
+            // Try to get text response (might be an HTML error page)
+            const text = await response.text();
+            throw new Error(text || 'Server tidak mengembalikan JSON.');
+        }
+
         if (!response.ok || data.success === false) {
             throw new Error(data.message || 'Terjadi kesalahan saat memproses permintaan.');
         }
@@ -63,7 +86,8 @@ async function handleFormSubmit(form) {
 
 function collectFormPayload(form) {
     const payload = {};
-    payload.action = form.dataset.apiAction || form.querySelector('[name="action"]').value || 'create';
+    const actionEl = form.querySelector('[name="action"]');
+    payload.action = form.dataset.apiAction || (actionEl ? actionEl.value : 'create');
 
     new FormData(form).forEach((value, key) => {
         if (key === 'action') {

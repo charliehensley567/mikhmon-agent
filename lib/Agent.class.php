@@ -7,6 +7,7 @@
 class Agent {
     private $db;
     private $hasCommissionAmountColumn;
+    private $hasAgentSettingsAgentId;
     
     public function __construct() {
         // Ensure db_config is included
@@ -20,6 +21,7 @@ class Agent {
         }
 
         $this->hasCommissionAmountColumn = $this->checkTableColumnExists('agents', 'commission_amount');
+        $this->hasAgentSettingsAgentId = $this->checkTableColumnExists('agent_settings', 'agent_id');
     }
     
     /**
@@ -92,10 +94,16 @@ class Agent {
         $agent = $stmt->fetch();
 
         if ($agent && !$this->hasCommissionAmountColumn) {
-            $commissionSetting = $this->getAgentSettings($id, 'billing_commission_amount');
-            if ($commissionSetting !== false && $commissionSetting !== null) {
-                $agent['commission_amount'] = (float)$commissionSetting;
+            // Only try to read per-agent settings when agent_settings table has agent_id column
+            if ($this->hasAgentSettingsAgentId) {
+                $commissionSetting = $this->getAgentSettings($id, 'billing_commission_amount');
+                if ($commissionSetting !== false && $commissionSetting !== null) {
+                    $agent['commission_amount'] = (float)$commissionSetting;
+                } else {
+                    $agent['commission_amount'] = 0;
+                }
             } else {
+                // Legacy schema: provide default
                 $agent['commission_amount'] = 0;
             }
         }
@@ -437,6 +445,44 @@ class Agent {
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    /**
+     * Get available profiles assigned to an agent (admin-approved)
+     * Returns array of profile_name strings
+     */
+    public function getAgentProfiles($agentId) {
+        // Prefer admin-managed agent_profile_pricing table when available
+        try {
+            if ($this->checkTableColumnExists('agent_profile_pricing', 'id')) {
+                $sql = "SELECT profile_name FROM agent_profile_pricing WHERE agent_id = :agent_id AND is_active = 1 ORDER BY sort_order, profile_name";
+                $stmt = $this->db->prepare($sql);
+                $stmt->execute([':agent_id' => $agentId]);
+                $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                $profiles = [];
+                foreach ($rows as $r) {
+                    $profiles[] = $r['profile_name'];
+                }
+                return $profiles;
+            }
+        } catch (PDOException $e) {
+            // ignore and fallback to agent_prices
+        }
+
+        // Fallback: if agent_profile_pricing not present, use agent_prices table (older installations)
+        try {
+            $sql = "SELECT DISTINCT profile_name FROM agent_prices WHERE agent_id = :agent_id ORDER BY profile_name";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':agent_id' => $agentId]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $profiles = [];
+            foreach ($rows as $r) {
+                if (!empty($r['profile_name'])) $profiles[] = $r['profile_name'];
+            }
+            return $profiles;
+        } catch (PDOException $e) {
+            return [];
+        }
+    }
     
     /**
      * Set agent price for profile
@@ -541,6 +587,22 @@ class Agent {
      * Get agent settings by agent_id and optional key
      */
     public function getAgentSettings($agentId, $key = null) {
+        // If agent_settings table doesn't have agent_id column, fall back to global settings
+        if (!$this->hasAgentSettingsAgentId) {
+            if ($key) {
+                $stmt = $this->db->prepare("SELECT setting_value FROM agent_settings WHERE setting_key = :key LIMIT 1");
+                $stmt->execute([':key' => $key]);
+                return $stmt->fetchColumn();
+            } else {
+                $stmt = $this->db->query("SELECT setting_key, setting_value FROM agent_settings");
+                $settings = [];
+                while ($row = $stmt->fetch()) {
+                    $settings[$row['setting_key']] = $row['setting_value'];
+                }
+                return $settings;
+            }
+        }
+
         if ($key) {
             $stmt = $this->db->prepare("SELECT setting_value FROM agent_settings WHERE agent_id = :agent_id AND setting_key = :key");
             $stmt->execute([':agent_id' => $agentId, ':key' => $key]);
@@ -561,15 +623,27 @@ class Agent {
      */
     public function setAgentSetting($agentId, $key, $value) {
         try {
-            $sql = "INSERT INTO agent_settings (agent_id, setting_key, setting_value)
-                    VALUES (:agent_id, :setting_key, :setting_value)
-                    ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)";
-            $stmt = $this->db->prepare($sql);
-            $stmt->execute([
-                ':agent_id' => $agentId,
-                ':setting_key' => $key,
-                ':setting_value' => $value
-            ]);
+            if ($this->hasAgentSettingsAgentId) {
+                $sql = "INSERT INTO agent_settings (agent_id, setting_key, setting_value)
+                        VALUES (:agent_id, :setting_key, :setting_value)
+                        ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)";
+                $stmt = $this->db->prepare($sql);
+                $stmt->execute([
+                    ':agent_id' => $agentId,
+                    ':setting_key' => $key,
+                    ':setting_value' => $value
+                ]);
+            } else {
+                // Legacy schema without agent_id: persist by setting_key only (global setting)
+                $sql = "INSERT INTO agent_settings (setting_key, setting_value)
+                        VALUES (:setting_key, :setting_value)
+                        ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)";
+                $stmt = $this->db->prepare($sql);
+                $stmt->execute([
+                    ':setting_key' => $key,
+                    ':setting_value' => $value
+                ]);
+            }
             return ['success' => true];
         } catch (PDOException $e) {
             return ['success' => false, 'message' => 'Error: ' . $e->getMessage()];

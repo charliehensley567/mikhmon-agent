@@ -39,6 +39,28 @@ if (isset($_POST['topup'])) {
     }
 }
 
+if (isset($_POST['deduct'])) {
+    $agentId = $_POST['agent_id'];
+    $amount = floatval($_POST['deduct_amount']);
+    $description = trim($_POST['deduct_description']);
+
+    if ($amount <= 0) {
+        $error = 'Jumlah pengurangan harus lebih dari 0!';
+    } else {
+        // Use deductBalance from Agent class. Pass empty profile/username for manual admin withdrawal.
+        // Use 'penalty' as transaction_type because database enum may not include 'withdrawal'
+        $result = $agent->deductBalance($agentId, $amount, '', '', $description, 'penalty', null, $_SESSION['mikhmon'] ?? 'admin');
+
+        if ($result['success']) {
+            $success = 'Pengurangan berhasil! Saldo sebelum: Rp ' . number_format($result['balance_before'], 0, ',', '.') .
+                      ', Saldo sekarang: Rp ' . number_format($result['balance_after'], 0, ',', '.');
+            $agentData = $agent->getAgentById($agentId);
+        } else {
+            $error = $result['message'];
+        }
+    }
+}
+
 $agents = $agent->getAllAgents('active');
 ?>
 
@@ -153,10 +175,34 @@ $agents = $agent->getAllAgents('active');
                 <i class="fa fa-check"></i> Proses Topup
             </button>
             <br>
-            <a href="./?hotspot=agent-list&session=<?= $session; ?>" class="btn btn-block">
-                <i class="fa fa-arrow-left"></i> Kembali
-            </a>
+                <a href="./?hotspot=agent-list&session=<?= $session; ?>" class="btn btn-block">
+                    <i class="fa fa-arrow-left"></i> Kembali
+                </a>
         </form>
+        
+            <!-- Deduct form -->
+            <hr>
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fa fa-minus-circle"></i> Kurangi Saldo</h3>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="deductForm">
+                        <input type="hidden" name="agent_id" value="<?= $agentId; ?>">
+                        <div class="form-group">
+                            <label>Jumlah Pengurangan</label>
+                            <input type="number" name="deduct_amount" id="deduct_amount" class="form-control" placeholder="1000" min="1000" step="1000" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Keterangan</label>
+                            <textarea name="deduct_description" class="form-control" rows="2" placeholder="Alasan pengurangan saldo"></textarea>
+                        </div>
+                        <button type="submit" name="deduct" class="btn btn-danger btn-block">
+                            <i class="fa fa-minus"></i> Proses Kurangi Saldo
+                        </button>
+                    </form>
+                </div>
+            </div>
         <?php else: ?>
         <div class="form-group">
             <label>Pilih Agent</label>

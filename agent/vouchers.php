@@ -405,10 +405,14 @@ Terima kasih telah menggunakan layanan kami
     // Copy to clipboard
     navigator.clipboard.writeText(voucherText).then(() => {
         // Show success message
-        alert('Voucher berhasil disalin ke clipboard!');
+        if (typeof showInlineToast === 'function') showInlineToast('Voucher berhasil disalin ke clipboard!', 'success');
+        else if (typeof showToast === 'function') showToast('Voucher berhasil disalin ke clipboard!', 'success');
+        else console.info('Voucher berhasil disalin ke clipboard!');
     }).catch(err => {
         console.error('Failed to copy: ', err);
-        alert('Gagal menyalin ke clipboard. Silakan coba lagi.');
+        if (typeof showInlineToast === 'function') showInlineToast('Gagal menyalin ke clipboard. Silakan coba lagi.', 'error');
+        else if (typeof showToast === 'function') showToast('Gagal menyalin ke clipboard. Silakan coba lagi.', 'error');
+        else console.warn('Gagal menyalin ke clipboard. Silakan coba lagi.');
     });
 }
 

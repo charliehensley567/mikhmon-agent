@@ -1046,7 +1046,9 @@ include_once('include_nav.php');
         const html = buildPrintDocument(currentPayload, options);
         const popup = window.open('', '_blank');
         if (!popup) {
-            alert('Popup diblokir oleh browser. Mohon izinkan popup untuk mencetak.');
+            if (typeof showInlineToast === 'function') showInlineToast('Popup diblokir oleh browser. Mohon izinkan popup untuk mencetak.', 'error');
+            else if (typeof showToast === 'function') showToast('Popup diblokir oleh browser. Mohon izinkan popup untuk mencetak.', 'error');
+            else console.warn('Popup diblokir oleh browser. Mohon izinkan popup untuk mencetak.');
             return;
         }
         popup.document.write(html);

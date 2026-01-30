@@ -85,6 +85,11 @@ try {
                 sendJson(['success' => false, 'message' => 'ID invoice tidak valid'], 400);
             }
 
+            $invoice = $service->getInvoiceById($invoiceId);
+            if (!$invoice) {
+                sendJson(['success' => false, 'message' => 'Invoice tidak ditemukan'], 404);
+            }
+
             $service->markInvoicePaid($invoiceId, [
                 'payment_channel' => $data['payment_channel'] ?? null,
                 'reference_number' => $data['reference_number'] ?? null,
@@ -98,6 +103,12 @@ try {
                     'created_by' => $data['created_by'] ?? null,
                     'payment_date' => $data['paid_at'] ?? date('Y-m-d H:i:s'),
                 ]);
+            }
+
+            // Restore customer profile and package to match invoice's original package
+            $customerId = (int)($invoice['customer_id'] ?? 0);
+            if ($customerId > 0) {
+                $service->restoreCustomerProfile($customerId, $invoice);
             }
 
             sendJson(['success' => true]);
@@ -129,6 +140,12 @@ try {
                         'created_by' => null,
                         'payment_date' => $data['paid_at'] ?? date('Y-m-d H:i:s'),
                     ]);
+                }
+
+                // Restore customer profile and package to match invoice's original package
+                $customerId = (int)($invoice['customer_id'] ?? 0);
+                if ($customerId > 0 && $invoice) {
+                    $service->restoreCustomerProfile($customerId, $invoice);
                 }
 
                 $processed++;

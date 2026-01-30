@@ -37,6 +37,21 @@ services:
     networks:
       mikhmon_network:
         ipv4_address: 172.27.0.7
+  db:
+    image: mariadb:10.5
+    container_name: mikhmon_db
+    environment:
+      - MYSQL_ROOT_PASSWORD=rootpassword
+      - MYSQL_DATABASE=mikhmon_billing
+      - MYSQL_USER=mikhmon
+      - MYSQL_PASSWORD=mikhmon_pass
+    volumes:
+      - ./mysql_data:/var/lib/mysql
+    # Do not bind DB to host 3306 to avoid conflicts; available on the compose network as 'db:3306'
+    restart: unless-stopped
+    networks:
+      mikhmon_network:
+        ipv4_address: 172.27.0.8
 networks: 
   mikhmon_network:
     driver: bridge

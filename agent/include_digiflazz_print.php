@@ -497,7 +497,9 @@ if (!defined('DIGIFLAZZ_PRINT_COMPONENT')) {
                         }, 2000);
                     }).catch(err => {
                         console.error('Failed to copy: ', err);
-                        alert('Gagal menyalin ke clipboard. Silakan coba lagi.');
+                        if (typeof showInlineToast === 'function') showInlineToast('Gagal menyalin ke clipboard. Silakan coba lagi.', 'error');
+                        else if (typeof showToast === 'function') showToast('Gagal menyalin ke clipboard. Silakan coba lagi.', 'error');
+                        else console.warn('Gagal menyalin ke clipboard. Silakan coba lagi.');
                     });
                 });
             }
@@ -532,7 +534,9 @@ if (!defined('DIGIFLAZZ_PRINT_COMPONENT')) {
             }
             const payload = getPayloadFromDataset(target.dataset);
             if (!overlay) {
-                alert('Komponen cetak belum siap. Muat ulang halaman.');
+                if (typeof showInlineToast === 'function') showInlineToast('Komponen cetak belum siap. Muat ulang halaman.', 'error');
+                else if (typeof showToast === 'function') showToast('Komponen cetak belum siap. Muat ulang halaman.', 'error');
+                else console.warn('Komponen cetak belum siap. Muat ulang halaman.');
                 return false;
             }
             openModal(payload);
@@ -549,7 +553,9 @@ if (!defined('DIGIFLAZZ_PRINT_COMPONENT')) {
                 init();
             }
             if (!overlay) {
-                alert('Komponen cetak belum siap. Muat ulang halaman.');
+                if (typeof showInlineToast === 'function') showInlineToast('Komponen cetak belum siap. Muat ulang halaman.', 'error');
+                else if (typeof showToast === 'function') showToast('Komponen cetak belum siap. Muat ulang halaman.', 'error');
+                else console.warn('Komponen cetak belum siap. Muat ulang halaman.');
                 return;
             }
             const payload = getPayloadFromDataset(button.dataset);

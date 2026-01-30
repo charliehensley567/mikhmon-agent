@@ -95,6 +95,7 @@ foreach ($payment_methods as $method) {
     <link rel="stylesheet" href="../css/font-awesome/css/font-awesome.min.css">
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="../css/mikhmon-ui.<?= $theme; ?>.min.css">
+    <link rel="stylesheet" href="../css/mobile-fixes.css">
     <style>
         body {
             background: var(--bg-color, #f4f4f4);
@@ -281,7 +282,7 @@ foreach ($payment_methods as $method) {
                 <?php foreach ($grouped_methods as $gateway => $methods): ?>
                 <div class="gateway-section">
                     <div class="gateway-title">
-                        <i class="fa fa-credit-card"></i> <?= strtoupper($gateway); ?> Payment Methods
+                        <i class="fa fa-credit-card"></i> <?= strtoupper(htmlspecialchars($gateway)); ?> Payment Methods
                     </div>
                     
                     <?php foreach ($methods as $method): ?>
@@ -293,14 +294,14 @@ foreach ($payment_methods as $method) {
                                 </div>
                                 <div class="method-details">
                                     <h5><?= htmlspecialchars($method['method_name']); ?></h5>
-                                    <small><?= htmlspecialchars($method['method_code']); ?> • <?= ucfirst($method['method_type']); ?></small>
+                                    <small><?= htmlspecialchars($method['method_code']); ?> • <?= htmlspecialchars(ucfirst($method['method_type'])); ?></small>
                                 </div>
                             </div>
                             <div>
                                 <form method="POST" style="display: inline;">
                                     <input type="hidden" name="action" value="toggle_status">
-                                    <input type="hidden" name="id" value="<?= $method['id']; ?>">
-                                    <input type="hidden" name="current_status" value="<?= $method['is_active']; ?>">
+                                    <input type="hidden" name="id" value="<?= (int)$method['id']; ?>">
+                                    <input type="hidden" name="current_status" value="<?= (int)$method['is_active']; ?>">
                                     <button type="submit" class="btn-toggle <?= $method['is_active'] ? 'active' : 'inactive'; ?>">
                                         <?= $method['is_active'] ? 'Active' : 'Inactive'; ?>
                                     </button>
@@ -311,26 +312,26 @@ foreach ($payment_methods as $method) {
                         <div class="method-body">
                             <form method="POST">
                                 <input type="hidden" name="action" value="update_method">
-                                <input type="hidden" name="id" value="<?= $method['id']; ?>">
+                                <input type="hidden" name="id" value="<?= (int)$method['id']; ?>">
                                 
                                 <div class="row form-row">
                                     <div class="col-md-3">
                                         <div class="form-group">
                                             <label>Admin Fee Type</label>
                                             <select name="admin_fee_type" class="form-control">
-                                                <option value="fixed" <?= $method['admin_fee_type'] === 'fixed' ? 'selected' : ''; ?>>Fixed Amount</option>
-                                                <option value="percentage" <?= $method['admin_fee_type'] === 'percentage' ? 'selected' : ''; ?>>Percentage</option>
+                                                <option value="fixed" <?= ($method['admin_fee_type'] === 'fixed') ? 'selected' : ''; ?>>Fixed Amount</option>
+                                                <option value="percentage" <?= ($method['admin_fee_type'] === 'percentage') ? 'selected' : ''; ?>>Percentage</option>
                                             </select>
                                         </div>
                                     </div>
                                     <div class="col-md-3">
                                         <div class="form-group">
                                             <label>Admin Fee Value</label>
-                                            <input type="number" name="admin_fee_value" class="form-control" 
-                                                   value="<?= $method['admin_fee_value']; ?>" step="0.01" min="0">
+                                              <input type="number" name="admin_fee_value" class="form-control" 
+                                                  value="<?= htmlspecialchars($method['admin_fee_value']); ?>" step="0.01" min="0">
                                             <small class="text-muted">
                                                 Current: <span class="fee-display">
-                                                    <?= $method['admin_fee_type'] === 'percentage' ? $method['admin_fee_value'] . '%' : 'Rp ' . number_format($method['admin_fee_value']); ?>
+                                                    <?= ($method['admin_fee_type'] === 'percentage') ? htmlspecialchars($method['admin_fee_value']) . '%' : 'Rp ' . number_format((float)$method['admin_fee_value']); ?>
                                                 </span>
                                             </small>
                                         </div>
@@ -339,14 +340,14 @@ foreach ($payment_methods as $method) {
                                         <div class="form-group">
                                             <label>Min Amount</label>
                                             <input type="number" name="min_amount" class="form-control" 
-                                                   value="<?= $method['min_amount']; ?>" min="0">
+                                                   value="<?= htmlspecialchars($method['min_amount']); ?>" min="0">
                                         </div>
                                     </div>
                                     <div class="col-md-3">
                                         <div class="form-group">
                                             <label>Max Amount</label>
                                             <input type="number" name="max_amount" class="form-control" 
-                                                   value="<?= $method['max_amount']; ?>" min="0">
+                                                   value="<?= htmlspecialchars($method['max_amount']); ?>" min="0">
                                         </div>
                                     </div>
                                 </div>

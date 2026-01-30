@@ -28,6 +28,7 @@ if (file_exists('../include/theme.php')) {
     <link rel="stylesheet" type="text/css" href="../css/font-awesome/css/font-awesome.min.css" />
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="../css/mikhmon-ui.<?= $theme; ?>.min.css">
+        <link rel="stylesheet" href="../css/mobile-fixes.css">
     <link rel="icon" href="../img/favicon.png" />
     
     <style>
@@ -285,7 +286,9 @@ if (file_exists('../include/theme.php')) {
                 }, 2000);
                 
             }).catch(function() {
-                alert('Failed to copy to clipboard');
+                if (typeof showInlineToast === 'function') showInlineToast('Gagal menyalin ke clipboard', 'error');
+                else if (typeof showToast === 'function') showToast('Gagal menyalin ke clipboard', 'error');
+                else console.warn('Gagal menyalin ke clipboard');
             });
         }
     </script>

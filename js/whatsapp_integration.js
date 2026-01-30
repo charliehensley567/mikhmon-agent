@@ -3,6 +3,27 @@
  * Add WhatsApp notification option to user generation
  */
 
+// Inline toast helper for this legacy app
+function showInlineToast(message, type = 'info') {
+    let container = document.getElementById('inlineToastContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'inlineToastContainer';
+        container.style.position = 'fixed';
+        container.style.top = '16px';
+        container.style.right = '16px';
+        container.style.zIndex = '9999';
+        document.body.appendChild(container);
+    }
+    const el = document.createElement('div');
+    el.className = 'alert ' + (type === 'success' ? 'alert-success' : type === 'error' ? 'alert-danger' : 'alert-info');
+    el.style.minWidth = '220px';
+    el.style.marginBottom = '10px';
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+}
+
 // Add WhatsApp field to generate user form
 function addWhatsAppField() {
     const generateForm = document.querySelector('form[action*="generate"]');
@@ -166,14 +187,14 @@ function sendUserVoucherWhatsApp(username, phone) {
         .then(result => {
             document.body.removeChild(loading);
             if (result.success) {
-                alert('✅ Voucher berhasil dikirim ke WhatsApp!');
+                showInlineToast('✅ Voucher berhasil dikirim ke WhatsApp!', 'success');
             } else {
-                alert('❌ Gagal mengirim voucher: ' + result.message);
+                showInlineToast('❌ Gagal mengirim voucher: ' + result.message, 'error');
             }
         })
         .catch(error => {
             document.body.removeChild(loading);
-            alert('❌ Error: ' + error.message);
+            showInlineToast('❌ Error: ' + error.message, 'error');
         });
 }
 

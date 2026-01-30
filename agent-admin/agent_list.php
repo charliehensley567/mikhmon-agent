@@ -20,14 +20,14 @@ if (isset($_GET['action'])) {
     
     if ($action == 'activate' && $agentId) {
         $agent->updateAgent($agentId, ['status' => 'active']);
-        echo "<script>alert('Agent berhasil diaktifkan'); window.location='?hotspot=agent-list&session=$session';</script>";
+        echo "<script>if (typeof showInlineToast === 'function') { showInlineToast('Agent berhasil diaktifkan','success'); setTimeout(function(){ window.location='?hotspot=agent-list&session=$session'; }, 900); } else if (typeof showToast === 'function') { showToast('Agent berhasil diaktifkan','success'); setTimeout(function(){ window.location='?hotspot=agent-list&session=$session'; }, 900); } else { console.warn('Agent berhasil diaktifkan'); window.location='?hotspot=agent-list&session=$session'; }</script>";
     } elseif ($action == 'deactivate' && $agentId) {
         $agent->updateAgent($agentId, ['status' => 'inactive']);
-        echo "<script>alert('Agent berhasil dinonaktifkan'); window.location='?hotspot=agent-list&session=$session';</script>";
+        echo "<script>if (typeof showInlineToast === 'function') { showInlineToast('Agent berhasil dinonaktifkan','success'); setTimeout(function(){ window.location='?hotspot=agent-list&session=$session'; }, 900); } else if (typeof showToast === 'function') { showToast('Agent berhasil dinonaktifkan','success'); setTimeout(function(){ window.location='?hotspot=agent-list&session=$session'; }, 900); } else { console.warn('Agent berhasil dinonaktifkan'); window.location='?hotspot=agent-list&session=$session'; }</script>";
     } elseif ($action == 'delete' && $agentId) {
         if (confirm('Yakin ingin menghapus agent ini?')) {
             $agent->deleteAgent($agentId);
-            echo "<script>alert('Agent berhasil dihapus'); window.location='?hotspot=agent-list&session=$session';</script>";
+            echo "<script>if (typeof showInlineToast === 'function') { showInlineToast('Agent berhasil dihapus','success'); setTimeout(function(){ window.location='?hotspot=agent-list&session=$session'; }, 900); } else if (typeof showToast === 'function') { showToast('Agent berhasil dihapus','success'); setTimeout(function(){ window.location='?hotspot=agent-list&session=$session'; }, 900); } else { console.warn('Agent berhasil dihapus'); window.location='?hotspot=agent-list&session=$session'; }</script>";
         }
     }
 }

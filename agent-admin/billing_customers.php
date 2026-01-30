@@ -729,7 +729,7 @@ $isolatedCustomers = count(array_filter($customers, static fn ($row) => (int)($r
     <div class="loading-spinner"></div>
 </div>
 
-<script src="./js/billing_forms.js"></script>
+<script src="./js/billing_forms.js?v=3"></script>
 <script>
 let markPaidContext = null;
 let importInProgress = false;
@@ -745,13 +745,17 @@ function markLatestInvoicePaid(customerId) {
             hideLoading();
 
             if (!data.success || !Array.isArray(data.data) || data.data.length === 0) {
-                alert('Invoice belum ditemukan untuk pelanggan ini.');
+                if (typeof showInlineToast === 'function') showInlineToast('Invoice belum ditemukan untuk pelanggan ini.', 'error');
+                else if (typeof showToast === 'function') showToast('Invoice belum ditemukan untuk pelanggan ini.', 'error');
+                else console.warn('Invoice belum ditemukan untuk pelanggan ini.');
                 return;
             }
 
             const invoice = data.data[0];
             if (invoice.status === 'paid') {
-                alert('Invoice terbaru sudah berstatus lunas.');
+                if (typeof showInlineToast === 'function') showInlineToast('Invoice terbaru sudah berstatus lunas.', 'info');
+                else if (typeof showToast === 'function') showToast('Invoice terbaru sudah berstatus lunas.', 'info');
+                else console.info('Invoice terbaru sudah berstatus lunas.');
                 return;
             }
 
@@ -759,7 +763,9 @@ function markLatestInvoicePaid(customerId) {
         })
         .catch(() => {
             hideLoading();
-            alert('Terjadi kesalahan saat memuat invoice pelanggan.');
+            if (typeof showInlineToast === 'function') showInlineToast('Terjadi kesalahan saat memuat invoice pelanggan.', 'error');
+            else if (typeof showToast === 'function') showToast('Terjadi kesalahan saat memuat invoice pelanggan.', 'error');
+            else console.warn('Terjadi kesalahan saat memuat invoice pelanggan.');
         });
 }
 
@@ -834,15 +840,20 @@ function confirmMarkPaid() {
             closeMarkPaidModal();
 
             if (result.success) {
-                alert('Invoice berhasil ditandai lunas.');
-                window.location.href = `./?hotspot=billing-invoices&session=<?= urlencode($session); ?>&customer=${markPaidContext.customerId}`;
+                if (typeof showInlineToast === 'function') { showInlineToast('Invoice berhasil ditandai lunas.','success'); setTimeout(function(){ window.location.href = `./?hotspot=billing-invoices&session=<?= urlencode($session); ?>&customer=${markPaidContext.customerId}`; }, 900); }
+                else if (typeof showToast === 'function') { showToast('Invoice berhasil ditandai lunas.','success'); setTimeout(function(){ window.location.href = `./?hotspot=billing-invoices&session=<?= urlencode($session); ?>&customer=${markPaidContext.customerId}`; }, 900); }
+                else { console.info('Invoice berhasil ditandai lunas.'); window.location.href = `./?hotspot=billing-invoices&session=<?= urlencode($session); ?>&customer=${markPaidContext.customerId}`; }
             } else {
-                alert(result.message || 'Gagal menandai invoice sebagai lunas.');
+                if (typeof showInlineToast === 'function') showInlineToast(result.message || 'Gagal menandai invoice sebagai lunas.', 'error');
+                else if (typeof showToast === 'function') showToast(result.message || 'Gagal menandai invoice sebagai lunas.', 'error');
+                else console.warn(result.message || 'Gagal menandai invoice sebagai lunas.');
             }
         })
         .catch(() => {
             hideLoading();
-            alert('Terjadi kesalahan saat menandai invoice sebagai lunas.');
+            if (typeof showInlineToast === 'function') showInlineToast('Terjadi kesalahan saat menandai invoice sebagai lunas.', 'error');
+            else if (typeof showToast === 'function') showToast('Terjadi kesalahan saat menandai invoice sebagai lunas.', 'error');
+            else console.warn('Terjadi kesalahan saat menandai invoice sebagai lunas.');
         });
 }
 
@@ -853,12 +864,16 @@ document.getElementById('customerEditForm').addEventListener('submit', function(
     const pppoe = document.getElementById('edit_pppoe_username').value.trim();
     
     if (!phone) {
-        alert('Nomor telepon wajib diisi');
+        if (typeof showInlineToast === 'function') showInlineToast('Nomor telepon wajib diisi', 'error');
+        else if (typeof showToast === 'function') showToast('Nomor telepon wajib diisi', 'error');
+        else console.warn('Nomor telepon wajib diisi');
         return;
     }
     
     if (!pppoe) {
-        alert('PPPoE username wajib diisi');
+        if (typeof showInlineToast === 'function') showInlineToast('PPPoE username wajib diisi', 'error');
+        else if (typeof showToast === 'function') showToast('PPPoE username wajib diisi', 'error');
+        else console.warn('PPPoE username wajib diisi');
         return;
     }
     
@@ -927,7 +942,9 @@ function showEditModal(customerId) {
         })
         .catch(error => {
             hideLoading();
-            alert('Gagal memuat data pelanggan');
+            if (typeof showInlineToast === 'function') showInlineToast('Gagal memuat data pelanggan', 'error');
+            else if (typeof showToast === 'function') showToast('Gagal memuat data pelanggan', 'error');
+            else console.warn('Gagal memuat data pelanggan');
         });
 }
 
